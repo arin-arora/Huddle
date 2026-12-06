@@ -79,7 +79,11 @@ roomsRouter.post('/', roomEntryLimiter, async (req, res) => {
       role: 'host',
     });
 
-    const inviteUrl = `${env.clientUrl}/join?code=${encodeURIComponent(inviteCode)}`;
+    const requestOrigin =
+      typeof req.headers.origin === 'string' ? req.headers.origin.replace(/\/+$/, '') : '';
+    const publicClientBase =
+      requestOrigin && env.clientOrigins.includes(requestOrigin) ? requestOrigin : env.clientUrl;
+    const inviteUrl = `${publicClientBase}/join?code=${encodeURIComponent(inviteCode)}`;
 
     res.status(201).json({
       room: {

@@ -1,16 +1,19 @@
-import { Router } from 'express';
+import { Router, type Request, type Response, type NextFunction } from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import { env } from '../config/env';
+import { prisma } from '../db/prisma';
 import { requireRoomAuth } from '../middleware/auth';
 import { uploadLimiter } from '../middleware/rateLimit';
 
 export const uploadsRouter = Router();
 
 export const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+if (env.nodeEnv !== 'production') {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -18,6 +21,8 @@ const upload = multer({
     fileSize: env.maxImageUploadMb * 1024 * 1024,
   },
 });
+
+const SAFE_UPLOAD_FILENAME = /^[a-f0-9-]+\.(png|jpg|gif|webp)$/i;
 
 function detectImageType(buf: Buffer): { ext: string; mime: string } | null {
   if (buf.length < 12) return null;
@@ -48,7 +53,7 @@ uploadsRouter.post(
   uploadLimiter,
   requireRoomAuth,
   upload.single('image'),
-  (req, res) => {
+  async (req, res) => {
     if (!req.file) {
       res.status(400).json({ error: 'NO_FILE', message: 'Please attach an image file.' });
       return;
@@ -64,13 +69,57 @@ uploadsRouter.post(
     }
 
     const filename = `${crypto.randomUUID()}.${detected.ext}`;
-    const destPath = path.join(UPLOADS_DIR, filename);
-    fs.writeFileSync(destPath, req.file.buffer);
 
-    res.status(201).json({
-      url: `/uploads/${filename}`,
-      mime: detected.mime,
-      size: req.file.size,
-    });
+    try {
+      await prisma.uploadedImage.create({
+        data: {
+          filename,
+          mimeType: detected.mime,
+          size: req.file.size,
+          data: new Uint8Array(req.file.buffer),
+        },
+      });
+
+      res.status(201).json({
+        url: `/uploads/${filename}`,
+        mime: detected.mime,
+        size: req.file.size,
+      });
+    } catch (err) {
+      console.error('[Image Upload Error]:', err);
+      res.status(500).json({
+        error: 'UPLOAD_FAILED',
+        message: 'Could not store uploaded image.',
+      });
+    }
   },
 );
+
+export async function serveUploadedImage(req: Request, res: Response, next: NextFunction) {
+  const filename = String(req.params.filename || '').trim();
+  if (!SAFE_UPLOAD_FILENAME.test(filename)) {
+    res.status(400).json({ error: 'INVALID_FILENAME', message: 'Invalid image path.' });
+    return;
+  }
+
+  try {
+    const stored = await prisma.uploadedImage.findUnique({
+      where: { filename },
+      select: { mimeType: true, data: true },
+    });
+
+    if (stored) {
+      res.setHeader('Content-Type', stored.mimeType);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.send(Buffer.from(stored.data));
+      return;
+    }
+  } catch (err) {
+    console.error('[Image Read Error]:', err);
+  }
+
+  // Fallback to disk directory for any pre-migration local dev uploads
+  next();
+}
