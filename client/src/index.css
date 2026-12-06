@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --huddle-forest: #24553c;
+    --huddle-secondary: #347a58;
+    --huddle-sage: #82b99a;
+    --huddle-mint: #c3e1cd;
+    --huddle-cream: #f6f3e9;
+    --huddle-dark: #26372c;
+    --huddle-muted: #758379;
+  }
+
+  html,
+  body {
+    font-family: 'Nunito Sans', 'DM Sans', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Prevent iOS rubber-band / accidental page scroll when drawing on the board */
+  .board-viewport {
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+}
+
+.text-scale-large {
+  font-size: 1.09rem;
+}
+
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1deg);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+@keyframes huddleReactionFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.5);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.18);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -32px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -52px) scale(0.92);
+  }
+}
+
+.animate-reaction-float {
+  animation: huddleReactionFloat 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
