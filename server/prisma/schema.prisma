@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  displayName  String
+  email        String?       @unique
+  createdAt    DateTime      @default(now())
+  ownedRooms   Room[]        @relation("RoomOwner")
+  participants Participant[]
+}
+
+model Room {
+  id              String           @id @default(cuid())
+  name            String
+  ownerId         String
+  owner           User             @relation("RoomOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  inviteTokenHash String           @unique
+  theme           String           @default("scrapbook")
+  maxParticipants Int              @default(6)
+  latestSequence  Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  participants    Participant[]
+  objects         BoardObject[]
+  operations      BoardOperation[]
+
+  @@index([ownerId])
+  @@index([createdAt])
+}
+
+model Participant {
+  id             String   @id @default(cuid())
+  roomId         String
+  room           Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guestSessionId String?
+  displayName    String
+  role           String   @default("guest")
+  color          String   @default("#24553C")
+  isOnline       Boolean  @default(true)
+  joinedAt       DateTime @default(now())
+  lastSeenAt     DateTime @default(now())
+
+  @@unique([roomId, guestSessionId])
+  @@index([roomId])
+  @@index([roomId, isOnline])
+  @@index([userId])
+}
+
+model BoardObject {
+  id         String   @id
+  roomId     String
+  room       Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  type       String
+  properties Json
+  version    Int      @default(1)
+  createdBy  String
+  updatedAt  DateTime @updatedAt
+
+  @@index([roomId])
+  @@index([roomId, type])
+}
+
+model BoardOperation {
+  id             String   @id @default(cuid())
+  roomId         String
+  room           Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  operationId    String
+  sequenceNumber Int
+  operationType  String
+  payload        Json
+  actorId        String
+  createdAt      DateTime @default(now())
+
+  @@unique([roomId, operationId])
+  @@unique([roomId, sequenceNumber])
+  @@index([roomId, createdAt])
+}
