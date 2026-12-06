@@ -11,8 +11,9 @@ import type {
 } from '@huddle/shared';
 import { createId, useBoardStore } from '../store/boardStore';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || undefined;
-const API_BASE = import.meta.env.VITE_API_URL || '';
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const SOCKET_URL =
+  (import.meta.env.VITE_SOCKET_URL || API_BASE || '').replace(/\/+$/, '') || undefined;
 
 export interface AcceptedOperationBroadcast {
   operationId: string;
@@ -41,8 +42,22 @@ export class HuddleSocketClient {
     this.participantId = participantId;
   }
 
+  private persistPendingMirror() {
+    const key = `huddle-pending:${this.roomId}`;
+    try {
+      if (this.pendingQueue.size === 0) {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, JSON.stringify(Array.from(this.pendingQueue.values())));
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
   private markPendingStart(op: BoardOperationMessage) {
     this.pendingQueue.set(op.operationId, op);
+    this.persistPendingMirror();
     const p = op.payload as { id?: string; object?: { id?: string } } | null;
     const objectId = p?.id ?? p?.object?.id ?? null;
     if (!objectId) return;
@@ -52,6 +67,7 @@ export class HuddleSocketClient {
 
   private markPendingDone(operationId: string): string | null {
     this.pendingQueue.delete(operationId);
+    this.persistPendingMirror();
     const objectId = this.pendingOpsByOpId.get(operationId) ?? null;
     if (!objectId) return null;
     this.pendingOpsByOpId.delete(operationId);

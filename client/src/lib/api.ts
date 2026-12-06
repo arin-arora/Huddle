@@ -5,7 +5,7 @@ import type {
   RoomThemeId,
 } from '@huddle/shared';
 
-const API_BASE = import.meta.env.VITE_API_URL || '';
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 export interface RoomSessionRecord {
   roomId: string;
@@ -147,6 +147,36 @@ export async function leaveRoom(roomId: string, sessionToken: string): Promise<v
     headers: { Authorization: `Bearer ${sessionToken}` },
   });
   localStorage.removeItem(`huddle-session:${roomId}`);
+  localStorage.removeItem(`huddle-pending:${roomId}`);
+}
+
+export async function flushStoredPendingOperations(
+  roomId: string,
+  sessionToken: string,
+): Promise<void> {
+  const storageKey = `huddle-pending:${roomId}`;
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return;
+    const ops = JSON.parse(raw) as unknown[];
+    if (!Array.isArray(ops) || ops.length === 0) {
+      localStorage.removeItem(storageKey);
+      return;
+    }
+    const res = await fetch(`${API_BASE}/api/rooms/${roomId}/operations`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${sessionToken}`,
+      },
+      body: JSON.stringify({ operations: ops }),
+    });
+    if (res.ok || res.status === 400 || res.status === 403) {
+      localStorage.removeItem(storageKey);
+    }
+  } catch {
+    // Keep stored operations if offline so Socket.IO reconnect can retry
+  }
 }
 
 export async function uploadBoardImage(

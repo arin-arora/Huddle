@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BoardWorkspace } from '../components/BoardWorkspace';
 import {
   fetchRoomSnapshot,
+  flushStoredPendingOperations,
   leaveRoom,
   loadRoomSession,
   saveBoardCheckpoint,
@@ -45,6 +46,7 @@ export const RoomPage: React.FC = () => {
 
     const bootRoom = async () => {
       try {
+        await flushStoredPendingOperations(roomId, session.sessionToken);
         const snapshot = await fetchRoomSnapshot(roomId, session.sessionToken);
         if (cancelled) return;
 
