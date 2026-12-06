@@ -1,0 +1,28 @@
+# Dependencies
+node_modules
+
+# Build outputs & TypeScript incremental cache
+dist
+*.tsbuildinfo
+coverage
+
+# Environment & secrets (keep .env.example)
+.env
+server/.env
+**/.env
+.env.*
+!.env.example
+
+# Logs & temporary files
+*.log
+tmp/
+
+# Local database & user uploads
+server/prisma/local-pg-data
+server/uploads
+
+# OS & IDE artifacts
+.DS_Store
+.vscode/
+.idea/
+.gemini/
