@@ -14,7 +14,9 @@
     "dev:client": "npm --workspace=client run dev",
     "build": "npm --workspace=shared run build && npm --workspace=server run build && npm --workspace=client run build",
     "typecheck": "npm --workspace=shared run typecheck && npm --workspace=server run typecheck && npm --workspace=client run typecheck",
+    "start": "npm --workspace=server run start",
     "db:push": "npm --workspace=server run db:push",
+    "db:deploy": "npm --workspace=server run db:deploy",
     "db:generate": "npm --workspace=server run db:generate"
   },
   "devDependencies": {
