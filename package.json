@@ -1,0 +1,23 @@
+{
+  "name": "huddle",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n db,server,client -c green,cyan,yellow \"npm run dev:db\" \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:db": "npm --workspace=server run db:local",
+    "dev:server": "npm --workspace=server run dev",
+    "dev:client": "npm --workspace=client run dev",
+    "build": "npm --workspace=shared run build && npm --workspace=server run build && npm --workspace=client run build",
+    "typecheck": "npm --workspace=shared run typecheck && npm --workspace=server run typecheck && npm --workspace=client run typecheck",
+    "db:push": "npm --workspace=server run db:push",
+    "db:generate": "npm --workspace=server run db:generate"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
